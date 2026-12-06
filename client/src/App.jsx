@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { NotificationProvider } from './context/NotificationContext';
 
 import MainLayout from './layouts/MainLayout';
 import RestaurantLayout from './layouts/RestaurantLayout';
@@ -35,8 +36,9 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <CartProvider>
-            <Routes>
+          <NotificationProvider>
+            <CartProvider>
+              <Routes>
               {/* Public & Customer Storefront */}
               <Route element={<MainLayout />}>
                 <Route path="/" element={<HomePage />} />
@@ -116,6 +118,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </CartProvider>
+          </NotificationProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

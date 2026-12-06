@@ -2,7 +2,9 @@ const Order = require('../models/Order');
 const Restaurant = require('../models/Restaurant');
 const FoodItem = require('../models/FoodItem');
 const User = require('../models/User');
+const Notification = require('../models/Notification');
 const AppError = require('../utils/AppError');
+const { emitToUser, emitToRestaurant } = require('../config/socket');
 const {
   CUSTOMER_CANCELLABLE_STATUSES,
   canTransitionStatus,
@@ -199,6 +201,22 @@ exports.createOrder = async (req, res, next) => {
     const populated = await Order.findById(order._id)
       .populate('restaurant', 'name image city phone')
       .populate('customer', 'name email phone');
+
+    // Notify restaurant owner in real time + store notification
+    const restNotification = await Notification.create({
+      recipient: restaurant.owner,
+      title: `New Order ${order.orderNumber}`,
+      message: `${populated.customer?.name || 'Customer'} placed an order for Rs. ${order.totalAmount}`,
+      type: 'order_placed',
+      order: order._id,
+      link: '/restaurant/orders',
+    });
+
+    emitToRestaurant(restaurant._id, 'order:new', {
+      order: populated,
+      notification: restNotification,
+    });
+    emitToUser(restaurant.owner, 'notification:new', restNotification);
 
     res.status(201).json({
       success: true,
@@ -447,7 +465,29 @@ exports.updateOrderStatus = async (req, res, next) => {
 
     const updated = await Order.findById(order._id)
       .populate('customer', 'name email phone')
-      .populate('restaurant', 'name city');
+      .populate('restaurant', 'name image city');
+
+    const statusLabel =
+      orderStatus === 'Confirmed'
+        ? 'approved & confirmed'
+        : orderStatus.toLowerCase();
+
+    const custNotification = await Notification.create({
+      recipient: order.customer,
+      title: `Order ${order.orderNumber} ${orderStatus}`,
+      message: `${updated.restaurant?.name || 'Restaurant'} ${statusLabel} your order.`,
+      type: orderStatus === 'Cancelled' ? 'order_cancelled' : 'order_status',
+      order: order._id,
+      link: `/orders/${order._id}`,
+    });
+
+    emitToUser(order.customer, 'order:statusUpdated', {
+      order: updated,
+      notification: custNotification,
+    });
+    emitToRestaurant(order.restaurant._id, 'order:statusUpdated', {
+      order: updated,
+    });
 
     res.status(200).json({ success: true, data: updated });
   } catch (err) {
@@ -501,7 +541,40 @@ exports.cancelOrder = async (req, res, next) => {
 
     await order.save();
 
-    res.status(200).json({ success: true, data: order });
+    const updated = await Order.findById(order._id)
+      .populate('customer', 'name email phone')
+      .populate('restaurant', 'name image city');
+
+    // Notify the other party about cancellation
+    if (req.user.role === 'customer' && order.restaurant?.owner) {
+      const restNotif = await Notification.create({
+        recipient: order.restaurant.owner,
+        title: `Order ${order.orderNumber} Cancelled`,
+        message: `${updated.customer?.name || 'Customer'} cancelled their order.`,
+        type: 'order_cancelled',
+        order: order._id,
+        link: '/restaurant/orders',
+      });
+      emitToRestaurant(order.restaurant._id, 'order:statusUpdated', {
+        order: updated,
+        notification: restNotif,
+      });
+    } else {
+      const custNotif = await Notification.create({
+        recipient: order.customer,
+        title: `Order ${order.orderNumber} Cancelled`,
+        message: `${updated.restaurant?.name || 'Restaurant'} cancelled your order.`,
+        type: 'order_cancelled',
+        order: order._id,
+        link: `/orders/${order._id}`,
+      });
+      emitToUser(order.customer, 'order:statusUpdated', {
+        order: updated,
+        notification: custNotif,
+      });
+    }
+
+    res.status(200).json({ success: true, data: updated });
   } catch (err) {
     next(err);
   }

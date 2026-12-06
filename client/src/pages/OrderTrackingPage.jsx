@@ -4,6 +4,7 @@ import { FiArrowLeft, FiStar } from 'react-icons/fi';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useNotifications } from '../context/NotificationContext';
 import OrderStepper from '../components/OrderStepper';
 import StatusBadge from '../components/StatusBadge';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
@@ -12,6 +13,7 @@ export default function OrderTrackingPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { subscribeOrderEvents } = useNotifications();
 
   const [order, setOrder] = useState(null);
   const [review, setReview] = useState(null);
@@ -47,6 +49,19 @@ export default function OrderTrackingPage() {
   useEffect(() => {
     fetchOrder();
   }, [fetchOrder]);
+
+  useEffect(() => {
+    return subscribeOrderEvents((eventName, payload) => {
+      const updatedOrder = payload?.order;
+      if (
+        eventName === 'order:statusUpdated' &&
+        updatedOrder &&
+        updatedOrder._id === id
+      ) {
+        setOrder((prev) => (prev ? { ...prev, ...updatedOrder } : updatedOrder));
+      }
+    });
+  }, [subscribeOrderEvents, id]);
 
   const handleCancelOrder = async () => {
     if (!window.confirm('Are you sure you want to cancel this order?')) return;

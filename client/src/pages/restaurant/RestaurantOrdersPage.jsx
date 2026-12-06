@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useNotifications } from '../../context/NotificationContext';
 import StatusBadge from '../../components/StatusBadge';
 import Pagination from '../../components/Pagination';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
@@ -15,6 +16,7 @@ const NEXT_STATUS_MAP = {
 
 export default function RestaurantOrdersPage() {
   const { showToast } = useToast();
+  const { subscribeOrderEvents } = useNotifications();
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -42,6 +44,28 @@ export default function RestaurantOrdersPage() {
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders]);
+
+  useEffect(() => {
+    return subscribeOrderEvents((eventName, payload) => {
+      const incomingOrder = payload?.order;
+      if (!incomingOrder) return;
+
+      if (eventName === 'order:new') {
+        if (page === 1 && (!statusFilter || statusFilter === 'Placed')) {
+          setOrders((prev) => {
+            if (prev.some((o) => o._id === incomingOrder._id)) return prev;
+            return [incomingOrder, ...prev];
+          });
+        } else {
+          fetchOrders();
+        }
+      } else if (eventName === 'order:statusUpdated') {
+        setOrders((prev) =>
+          prev.map((o) => (o._id === incomingOrder._id ? incomingOrder : o))
+        );
+      }
+    });
+  }, [subscribeOrderEvents, page, statusFilter, fetchOrders]);
 
   const handleAdvanceStatus = async (orderId, nextStatus) => {
     setUpdatingId(orderId);
@@ -175,7 +199,9 @@ export default function RestaurantOrdersPage() {
                           disabled={updatingId === order._id}
                           onClick={() => handleAdvanceStatus(order._id, nextStatus)}
                         >
-                          Move to {nextStatus}
+                          {nextStatus === 'Confirmed'
+                            ? 'Approve & Confirm'
+                            : `Move to ${nextStatus}`}
                         </button>
                       )}
                       {canCancel && (

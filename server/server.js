@@ -1,11 +1,16 @@
 require('dotenv').config();
+const http = require('http');
 const app = require('./app');
 const connectDB = require('./config/db');
+const { initSocket } = require('./config/socket');
 
 const PORT = process.env.PORT || 5005;
 
 connectDB().then(() => {
-  const server = app.listen(PORT, () => {
+  const server = http.createServer(app);
+  initSocket(server);
+
+  server.listen(PORT, () => {
     console.log(`FoodFlow server running on http://localhost:${PORT}`);
   });
 

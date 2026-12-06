@@ -10,6 +10,11 @@ export default defineConfig({
         target: 'http://127.0.0.1:5005',
         changeOrigin: true,
       },
+      '/socket.io': {
+        target: 'http://127.0.0.1:5005',
+        ws: true,
+        changeOrigin: true,
+      },
     },
   },
 });

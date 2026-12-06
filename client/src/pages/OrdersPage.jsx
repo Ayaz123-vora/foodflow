@@ -4,6 +4,7 @@ import { FiRefreshCw, FiEye } from 'react-icons/fi';
 import api from '../services/api';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { useNotifications } from '../context/NotificationContext';
 import StatusBadge from '../components/StatusBadge';
 import Pagination from '../components/Pagination';
 import { formatCurrency, formatDateTime, handleImgError } from '../utils/formatters';
@@ -22,6 +23,7 @@ const STATUS_FILTERS = [
 export default function OrdersPage() {
   const { loadReorderItems, setIsDrawerOpen } = useCart();
   const { showToast } = useToast();
+  const { subscribeOrderEvents } = useNotifications();
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState([]);
@@ -51,6 +53,17 @@ export default function OrdersPage() {
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders]);
+
+  useEffect(() => {
+    return subscribeOrderEvents((eventName, payload) => {
+      const updatedOrder = payload?.order;
+      if (eventName === 'order:statusUpdated' && updatedOrder) {
+        setOrders((prev) =>
+          prev.map((o) => (o._id === updatedOrder._id ? updatedOrder : o))
+        );
+      }
+    });
+  }, [subscribeOrderEvents]);
 
   const handleReorder = async (orderId) => {
     setReorderingId(orderId);

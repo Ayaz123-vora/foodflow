@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useNotifications } from '../../context/NotificationContext';
 import { formatCurrency } from '../../utils/formatters';
 
 export default function RestaurantDashboardPage() {
   const { showToast } = useToast();
+  const { subscribeOrderEvents } = useNotifications();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,6 +29,12 @@ export default function RestaurantDashboardPage() {
   useEffect(() => {
     loadDashboard();
   }, []);
+
+  useEffect(() => {
+    return subscribeOrderEvents(() => {
+      loadDashboard();
+    });
+  }, [subscribeOrderEvents]);
 
   const handleToggleOpen = async () => {
     if (!data?.data?.restaurant) return;

@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import NotificationBell from './NotificationBell';
 
 const CITIES = ['All Cities', 'Ahmedabad', 'Mumbai', 'Bengaluru', 'Pune', 'Delhi'];
 
@@ -110,6 +111,7 @@ export default function Navbar() {
 
             {user ? (
               <div className="user-chip-group">
+                <NotificationBell />
                 <Link
                   to={
                     user.role === 'restaurant'

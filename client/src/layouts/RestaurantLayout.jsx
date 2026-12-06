@@ -9,6 +9,7 @@ import {
   FiExternalLink,
 } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from '../components/NotificationBell';
 
 export default function RestaurantLayout() {
   const { user, logout } = useAuth();
@@ -60,19 +61,22 @@ export default function RestaurantLayout() {
       </aside>
 
       <div className="dashboard-main">
-        <header className="dashboard-topbar">
+        <header className="dashboard-topbar always-visible">
           <div className="topbar-mobile-brand">
             <FiHome size={16} />
-            <span>Restaurant Portal</span>
+            <span>Restaurant Kitchen Portal</span>
           </div>
-          <div className="topbar-links-mobile">
-            <NavLink to="/restaurant/dashboard">Dashboard</NavLink>
-            <NavLink to="/restaurant/orders">Orders</NavLink>
-            <NavLink to="/restaurant/menu">Menu</NavLink>
-            <NavLink to="/restaurant/profile">Profile</NavLink>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>
-              Logout
-            </button>
+          <div className="topbar-right-group">
+            <div className="topbar-links-mobile">
+              <NavLink to="/restaurant/dashboard">Dashboard</NavLink>
+              <NavLink to="/restaurant/orders">Orders</NavLink>
+              <NavLink to="/restaurant/menu">Menu</NavLink>
+              <NavLink to="/restaurant/profile">Profile</NavLink>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>
+                Logout
+              </button>
+            </div>
+            <NotificationBell />
           </div>
         </header>
         <div className="dashboard-content">
